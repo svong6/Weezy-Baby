@@ -120,6 +120,7 @@ function rowKey(b, r) {
     else out[id] = true;
   });
   state = out;
+  save();
 })();
 function sbHeaders() {
   return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
