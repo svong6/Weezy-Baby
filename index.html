@@ -190,6 +190,8 @@ const fmt = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maxi
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const dstr = iso => { const d = new Date(iso + 'T12:00:00'); return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); };
 const dshort = iso => { const d = new Date(iso + 'T12:00:00'); return MONTHS[d.getMonth()] + ' ' + d.getDate(); };
+const MONTHS_T = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dtitle = iso => { const d = new Date(iso + 'T12:00:00'); return MONTHS_T[d.getMonth()] + ' ' + d.getDate(); };
 const tagCls = t => t === 'PAY IT OFF' ? 'kill' : (t === 'EXTRA' || t === 'LIFE MONEY') ? 'extra' : '';
 let totalRows = 0;
 function blockCard(b, bi) {
@@ -203,13 +205,21 @@ function blockCard(b, bi) {
       <span>due ${dshort(r.due)}${r.note ? ' · ' + r.note : ''}</span></div>
       <span class="amt">${fmt(r.amt)}</span></div>`;
   }).join('');
+  const prevB = bi > 0 ? ALLBLOCKS[bi - 1] : null;
+  const pb = prevB ? (prevB.pool_after || 0) : 0;
+  const getLine = b.special ? 'THE SHORT ONE (TRIP)'
+    : pb > 0 ? 'YOU GET $4,000 + ' + fmt(pb) + ' FROM ' + dshort(prevB.date) + ' CHECK'
+    : pb < 0 ? 'YOU GET $4,000 \u2212 ' + fmt(-pb) + ' SHORT FROM ' + dshort(prevB.date) + ' CHECK'
+    : 'YOU GET $4,000';
   const jar = b.foot ? b.foot : b.special ? 'This check was smaller because the trip days were unpaid. The loan money helps cover it.'
-    : (() => { const pb = b.pool_before || 0;
-        const inLine = pb > 0 ? 'Money in: $4,000 check + ' + fmt(pb) + ' left from last check = ' + fmt(4000 + pb) : 'Money in: $4,000 check';
+    : (() => {
+        const inLine = pb > 0 ? 'Money in: $4,000 check + ' + fmt(pb) + ' leftover from ' + dtitle(prevB.date) + ' check = ' + fmt(4000 + pb)
+          : pb < 0 ? 'Money in: $4,000 check \u2212 ' + fmt(-pb) + ' short from ' + dtitle(prevB.date) + ' check = ' + fmt(4000 + pb)
+          : 'Money in: $4,000 check';
         const leftLine = b.pool_after >= 0 ? 'Left: ' + fmt(b.pool_after) : 'Left: $0 (this check ran ' + fmt(-b.pool_after) + ' over on paper, your real check is about $4,300, so you are covered)';
         return inLine + '<br/>Money out: ' + fmt(b.total) + '<br/>' + leftLine; })();
   el.innerHTML = `<h3>CHECK · ${dstr(b.date)}</h3>
-    <div class="csub">${b.special ? 'THE SHORT ONE (TRIP)' : 'YOU GET $4,000'}</div>
+    <div class="csub">${getLine}</div>
     ${rows}
     <div class="foot">${jar}</div>`;
   return el;
